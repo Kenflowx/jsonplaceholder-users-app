@@ -32,8 +32,6 @@ jsonplaceholder-users-app/
 │       └── views/               # Login, Registro, Destinos y Reservas
 ├── database/
 │   └── schema_and_seed.sql      # Script SQL para crear tablas, relaciones y datos iniciales
-├── docs/
-│   └── PLANTILLA_ENTREGA_PDF.md # Plantilla lista para completar con capturas y exportar a PDF
 ├── docker-compose.yml           # Contenedor PostgreSQL 17
 └── legacy-jsonplaceholder/      # Práctica anterior en TypeScript conservada como historial
 ```
