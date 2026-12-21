@@ -15,6 +15,8 @@ public class Reservation
 
 public record CreateReservationRequest(int DestinationId, int Travelers, DateOnly TravelDate);
 
+public record UpdateReservationRequest(int DestinationId, int Travelers, DateOnly TravelDate);
+
 public record ReservationResponse(
     int Id, int DestinationId, string DestinationName, string Country,
     int Travelers, DateOnly TravelDate, decimal Total, DateTime CreatedAt);

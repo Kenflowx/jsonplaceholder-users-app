@@ -12,3 +12,6 @@ public class Destination
 
 public record CreateDestinationRequest(
     string Name, string Country, string Description, decimal PricePerPerson, int DurationDays);
+
+public record UpdateDestinationRequest(
+    string Name, string Country, string Description, decimal PricePerPerson, int DurationDays);

@@ -1,89 +1,127 @@
-# Directorio de Usuarios - JSONPlaceholder
+# Agencia de Viajes Kenflow — Proyecto Integrador (Programación Web II)
 
-Aplicación web desarrollada con **TypeScript** que consume el endpoint `/users` de la API pública [JSONPlaceholder](https://jsonplaceholder.typicode.com/) mediante `fetch()` y muestra la información de forma dinámica en tarjetas dentro de una página HTML.
+**Autor:** Kenovit Garcia (`Lr-2024-00841`)
 
-## Flujo de la aplicación
+Aplicación web full-stack de una agencia de viajes con **autenticación segura (JWT en cookie `HttpOnly` + BCrypt)** y **operaciones CRUD completas (Crear, Consultar, Actualizar y Eliminar)** sobre las entidades **Destinos (`Destinations`)** y **Reservas (`Reservations`)**, integradas con PostgreSQL.
 
-API REST -> fetch() -> Respuesta JSON -> Interfaces TypeScript -> Procesamiento de datos -> DOM -> HTML
+## Tecnologías utilizadas
 
-## Tecnologías
-
-- TypeScript
-- HTML5
-- CSS3
+- **Frontend (`frontend/`):** Vue 3, TypeScript, Vite, Pinia y Vue Router (con guards de autenticación).
+- **Backend (`backend/`):** ASP.NET Core Web API (`net10.0`, C#), Entity Framework Core con migraciones, `BCrypt.Net-Next` y `JwtBearer`.
+- **Base de datos (`database/` + `docker-compose.yml`):** PostgreSQL 17 en Docker.
 
 ## Estructura del proyecto
 
 ```text
 jsonplaceholder-users-app/
-├── index.html
-├── css/
-│   └── styles.css
-├── src/
-│   ├── interfaces/
-│   │   └── user.interface.ts
-│   └── main.ts
-├── dist/           (JavaScript compilado)
-├── tsconfig.json
-├── package.json
-└── README.md
-src/interfaces/user.interface.ts: interfaces User, Address, Geo y Company que describen los datos de la API.
+├── backend/                     # ASP.NET Core Web API (C#)
+│   ├── Data/                    # AppDbContext y DbSeeder
+│   ├── Migrations/              # Migraciones de Entity Framework Core
+│   ├── Modules/
+│   │   ├── Auth/                # Registro, login, logout, /me y TokenService
+│   │   ├── Destinations/        # CRUD completo de destinos
+│   │   └── Reservations/        # CRUD completo de reservas
+│   ├── Program.cs
+│   ├── appsettings.json
+│   └── Backend.http             # Ejemplos de peticiones REST
+├── frontend/                    # Aplicación Vue 3 + TypeScript
+│   └── src/
+│       ├── api/                 # Cliente HTTP y servicios REST
+│       ├── router/              # Rutas y guard de autenticación
+│       ├── stores/              # Estado de sesión con Pinia
+│       └── views/               # Login, Registro, Destinos y Reservas
+├── database/
+│   └── schema_and_seed.sql      # Script SQL para crear tablas, relaciones y datos iniciales
+├── docs/
+│   └── PLANTILLA_ENTREGA_PDF.md # Plantilla lista para completar con capturas y exportar a PDF
+├── docker-compose.yml           # Contenedor PostgreSQL 17
+└── legacy-jsonplaceholder/      # Práctica anterior en TypeScript conservada como historial
+```
 
-src/main.ts: realiza el fetch(), tipa la respuesta como User[] y renderiza las tarjetas en el DOM.
+## Endpoints de la API REST
 
-dist/: código JavaScript generado por el compilador de TypeScript.
+### Autenticación (`/api/auth`)
 
-Cómo ejecutarlo
-Clonar el repositorio:
+| Método | Ruta | Auth | Descripción |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | Pública | Registra un nuevo usuario (hash BCrypt). |
+| `POST` | `/api/auth/login` | Pública | Inicia sesión y emite JWT en cookie `HttpOnly`. |
+| `POST` | `/api/auth/logout` | Pública | Elimina la cookie de sesión. |
+| `GET` | `/api/auth/me` | JWT | Devuelve los datos del usuario autenticado. |
 
-Bash
-   git clone [https://github.com/Kenflowx/jsonplaceholder-users-app.git](https://github.com/Kenflowx/jsonplaceholder-users-app.git)
-   cd jsonplaceholder-users-app
-Instalar las dependencias:
+### Destinos (`/api/destinations`) — CRUD completo
 
-Bash
-   npm install
-Compilar TypeScript:
+| Método | Ruta | Auth | Descripción |
+| --- | --- | --- | --- |
+| `GET` | `/api/destinations` | JWT | Lista todos los destinos ordenados por nombre. |
+| `GET` | `/api/destinations/{id}` | JWT | Obtiene el detalle de un destino por ID. |
+| `POST` | `/api/destinations` | JWT | Crea un nuevo destino con validación de campos. |
+| `PUT` | `/api/destinations/{id}` | JWT | Actualiza un destino existente. |
+| `DELETE` | `/api/destinations/{id}` | JWT | Elimina un destino (`409 Conflict` si tiene reservas asociadas). |
 
-Bash
-   npm run build
-Levantar un servidor local:
+### Reservas (`/api/reservations`) — CRUD completo
 
-Bash
-   npx serve .
-Abrir en el navegador la URL que indique (normalmente http://localhost:3000).
+| Método | Ruta | Auth | Descripción |
+| --- | --- | --- | --- |
+| `GET` | `/api/reservations` | JWT | Lista las reservas del usuario autenticado. |
+| `GET` | `/api/reservations/{id}` | JWT | Obtiene una reserva específica del usuario. |
+| `POST` | `/api/reservations` | JWT | Crea una nueva reserva y calcula el total en servidor. |
+| `PUT` | `/api/reservations/{id}` | JWT | Actualiza destino, viajeros o fecha de una reserva propia. |
+| `DELETE` | `/api/reservations/{id}` | JWT | Cancela/elimina una reserva propia. |
 
-Se necesita un servidor local porque los módulos ES no funcionan abriendo index.html directamente con doble clic.
+## Seguridad implementada
 
-Autor
-Kenovit Garcia - Lr-2024-00841
+- Contraseñas almacenadas únicamente como hash **BCrypt** (`BCrypt.Net-Next`).
+- **JWT** firmado con `HMAC-SHA256`, validación estricta de `Issuer`, `Audience`, `Lifetime`, `SigningKey` y `ClockSkew = TimeSpan.Zero`.
+- Token guardado en cookie **`HttpOnly`** (`SameSite=Lax`, `Secure` cuando la conexión es HTTPS), no accesible desde JavaScript.
+- Rutas protegidas con **`[Authorize]`** en el backend y navigation guards (`meta.requiresAuth`) en Vue Router.
+- Verificación de propiedad (`UserId`) en todas las operaciones sobre reservas.
+- Validación de datos en cliente y servidor, y manejo claro de errores (`400`, `401`, `404`, `409`).
 
-Proyecto integrador: Agencia de Viajes (ASP.NET Core + Vue.js)
-Autor: Kenovit Garcia - Lr-2024-00841
+## Cómo ejecutar el proyecto
 
-Aplicación web de una agencia de viajes con login seguro, catálogo de destinos y reservas.
+### 1. Clonar el repositorio
 
-Tecnologías
-Backend (backend/): ASP.NET Core Web API (C#), Entity Framework Core con migraciones, PostgreSQL, contraseñas con hash BCrypt, JWT guardado en cookie HttpOnly y rutas protegidas con [Authorize].
+```bash
+git clone https://github.com/Kenflowx/jsonplaceholder-users-app.git
+cd jsonplaceholder-users-app
+```
 
-Frontend (frontend/): Vue.js + TypeScript, Vue Router con guard de autenticación y Pinia.
+### 2. Levantar la base de datos (PostgreSQL con Docker)
 
-Base de datos: PostgreSQL en un contenedor Docker (docker-compose.yml).
+```bash
+docker compose up -d
+```
 
-Módulos del backend
-Modules/Auth: registro, login, logout y usuario actual.
+Al iniciar el backend, Entity Framework Core aplica las migraciones y carga los datos iniciales automáticamente (`DbSeeder.cs`).  
+También puedes crear la estructura y datos iniciales manualmente ejecutando el script [database/schema_and_seed.sql](database/schema_and_seed.sql) en PostgreSQL (por ejemplo con DBeaver, pgAdmin o `psql`).
 
-Modules/Destinations: listado, detalle y creación de destinos.
+### 3. Iniciar el backend (ASP.NET Core Web API)
 
-Modules/Reservations: crear, listar y cancelar reservas del usuario.
+```bash
+cd backend
+dotnet run
+```
 
-Cómo ejecutarlo
-Base de datos: docker compose up -d
+La API quedará disponible en `http://localhost:5000`.
 
-Migraciones: cd backend, dotnet tool update --global dotnet-ef, dotnet ef database update
+### 4. Iniciar el frontend (Vue.js + Vite)
 
-Backend: dotnet run --no-launch-profile (http://localhost:5000)
+En otra terminal:
 
-Frontend: cd frontend, npm install, npm run dev (http://localhost:5173)
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-Usuario de prueba: kenovit@example.com / Admin123*
+Abre en el navegador la URL que indique Vite (normalmente `http://localhost:5173`). El proxy configurado en `frontend/vite.config.ts` redirige `/api` hacia `http://localhost:5000`.
+
+## Credenciales de prueba
+
+- **Correo:** `kenovit@example.com`
+- **Contraseña:** `Admin123*`
+
+También puedes registrar una cuenta nueva desde la pantalla de **Registro**.
+
+> **Nota sobre seguridad:** La clave JWT y credenciales de PostgreSQL incluidas en `backend/appsettings.json` son únicamente para ejecución académica local. En un entorno de producción deben gestionarse mediante variables de entorno o secretos.

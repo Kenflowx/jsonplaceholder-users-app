@@ -64,7 +64,12 @@ public class AuthController(AppDbContext db, TokenService tokens) : ControllerBa
     [HttpPost("logout")]
     public IActionResult Logout()
     {
-        Response.Cookies.Delete(AuthDefaults.CookieName);
+        Response.Cookies.Delete(AuthDefaults.CookieName, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = Request.IsHttps,
+            SameSite = SameSiteMode.Lax
+        });
         return NoContent();
     }
 
