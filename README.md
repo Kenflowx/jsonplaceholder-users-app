@@ -31,7 +31,8 @@ jsonplaceholder-users-app/
 │       ├── stores/              # Estado de sesión con Pinia
 │       └── views/               # Login, Registro, Destinos y Reservas
 ├── database/
-│   └── schema_and_seed.sql      # Script SQL para crear tablas, relaciones y datos iniciales
+│   ├── kenflow_db_export.sql    # Exportación real (pg_dump) con estructura y datos
+│   └── schema_and_seed.sql      # Script SQL limpio para crear tablas y datos iniciales
 ├── docker-compose.yml           # Contenedor PostgreSQL 17
 └── legacy-jsonplaceholder/      # Práctica anterior en TypeScript conservada como historial
 ```
@@ -92,7 +93,7 @@ docker compose up -d
 ```
 
 Al iniciar el backend, Entity Framework Core aplica las migraciones y carga los datos iniciales automáticamente (`DbSeeder.cs`).  
-También puedes crear la estructura y datos iniciales manualmente ejecutando el script [database/schema_and_seed.sql](database/schema_and_seed.sql) en PostgreSQL (por ejemplo con DBeaver, pgAdmin o `psql`).
+También puedes crear la estructura y datos iniciales manualmente ejecutando [database/schema_and_seed.sql](database/schema_and_seed.sql) o restaurar el respaldo exportado con `pg_dump` desde [database/kenflow_db_export.sql](database/kenflow_db_export.sql) en PostgreSQL (por ejemplo con TablePlus, DBeaver, pgAdmin o `psql`).
 
 ### 3. Iniciar el backend (ASP.NET Core Web API)
 
